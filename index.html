@@ -2,202 +2,1043 @@
 <html lang="zh-CN">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- [交互] 移动端禁止双指缩放，避免布局被打乱 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#ff4081">
+    <meta name="format-detection" content="telephone=no">
     <title>重要提示</title>
     <style>
-        /* 基础样式 */
-        body { 
-            background-color: #fce4ec; 
-            display: flex; 
-            justify-content: center; 
-            align-items: center; 
-            height: 100vh; 
-            margin: 0; 
-            font-family: "Microsoft YaHei", sans-serif; 
-            overflow: hidden;
-            position: relative;
+        /* =========================================================
+           凑企鹅 · 恶搞页面 v2
+           1) 交互体验  2) 动画视觉  3) 流程逻辑
+           4) 样式修复  5) 拓展功能  6) 稳定性兼容
+           ========================================================= */
+
+        :root {
+            --accent: #ff4081;
+            /* [样式] 统一字体降级策略：中英文 + 系统兜底 + sans-serif */
+            --font-cn: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Heiti SC",
+                       "WenQuanYi Micro Hei", system-ui, -apple-system, "Segoe UI",
+                       Roboto, Arial, "Noto Sans CJK SC", sans-serif;
+            /* [样式] 阴影分层：近景柔和 + 中景扩散 + 远景投影 */
+            --shadow-dialog: 0 2px 6px rgba(0, 0, 0, .12), 0 10px 24px rgba(0, 0, 0, .18), 0 28px 64px rgba(0, 0, 0, .30);
+            --shadow-btn: 0 1px 2px rgba(0, 0, 0, .14), 0 4px 10px rgba(0, 0, 0, .16);
+            --shadow-btn-hover: 0 2px 4px rgba(0, 0, 0, .16), 0 10px 20px rgba(0, 0, 0, .22);
         }
 
-        /* --- 新增：背景漂浮文字样式 --- */
+        * { -webkit-box-sizing: border-box; box-sizing: border-box; }
+
+        /* [样式] 兜底：hidden 属性优先级低于作者样式的 display，这里强制生效 */
+        [hidden] { display: none !important; }
+
+        html { height: 100%; }
+
+        body {
+            background-color: #fce4ec;
+            display: -webkit-box; display: -ms-flexbox; display: flex;
+            -webkit-box-pack: center; -ms-flex-pack: center; justify-content: center;
+            -webkit-box-align: center; -ms-flex-align: center; align-items: center;
+            height: 100vh; height: 100dvh;
+            margin: 0;
+            font-family: var(--font-cn);
+            overflow: hidden;
+            position: relative;
+            -webkit-text-size-adjust: 100%; -moz-text-size-adjust: 100%; text-size-adjust: 100%;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            touch-action: manipulation; /* [交互] 去掉双击缩放与 300ms 延迟 */
+            -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none;
+        }
+
+        /* ---------- 背景跑马灯 ---------- */
         .bg-text-container {
             position: fixed;
-            top: -50%;
-            left: -50%;
-            width: 200%; /* 放大以覆盖旋转后的死角 */
+            top: -50%; left: -50%;
+            width: 200%;
             height: 200%;
-            transform: rotate(-45deg);
+            -webkit-transform: rotate(-45deg); -ms-transform: rotate(-45deg); transform: rotate(-45deg);
             z-index: -1;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-around;
-            pointer-events: none; /* 不干扰点击 */
-            opacity: 0.15; /* 透明度，既能看见又不遮挡弹窗 */
+            display: -webkit-box; display: -ms-flexbox; display: flex;
+            -webkit-box-orient: vertical; -webkit-box-direction: normal;
+            -ms-flex-direction: column; flex-direction: column;
+            -ms-flex-pack: distribute; justify-content: space-around;
+            pointer-events: none;
+            opacity: .15;
+            /* [稳定性] 限制布局/样式的影响范围，降低长时间运行的开销 */
+            contain: layout style;
         }
 
         .text-row {
             white-space: nowrap;
             font-size: 24px;
             font-weight: bold;
-            color: #ff4081;
-            display: flex;
+            color: var(--accent);
+            display: -webkit-box; display: -ms-flexbox; display: flex;
+            /* [样式] 防止部分浏览器把中文异常断行 */
+            word-break: keep-all;
+            overflow-wrap: normal;
+            line-height: 1.5;
         }
 
-        /* 跑马灯动画：向左 */
-        @keyframes scroll-left {
-            0% { transform: translateX(0); }
-            100% { transform: translateX(-50%); }
+        .text-content { display: -webkit-box; display: -ms-flexbox; display: flex; }
+        .text-content span { padding: 0 20px; }
+
+        @-webkit-keyframes scroll-left { 0% { -webkit-transform: translateX(0); } 100% { -webkit-transform: translateX(-50%); } }
+        @keyframes scroll-left { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        @-webkit-keyframes scroll-right { 0% { -webkit-transform: translateX(-50%); } 100% { -webkit-transform: translateX(0); } }
+        @keyframes scroll-right { 0% { transform: translateX(-50%); } 100% { transform: translateX(0); } }
+
+        /* [动画] 基础 15s/圈，实际速度由 JS 通过 playbackRate 递增 */
+        .row-left  { -webkit-animation: scroll-left 15s linear infinite; animation: scroll-left 15s linear infinite; }
+        .row-right { -webkit-animation: scroll-right 15s linear infinite; animation: scroll-right 15s linear infinite; }
+
+        /* [稳定性] 页面切到后台时暂停动画，回来再续，避免空转卡顿 */
+        .bg-paused .text-row { -webkit-animation-play-state: paused !important; animation-play-state: paused !important; }
+
+        /* ---------- 起始区 ---------- */
+        .stage { text-align: center; padding: 0 16px; }
+
+        .btn-start {
+            padding: 20px 40px;
+            font-size: 24px;
+            font-family: inherit;
+            font-weight: bold;
+            background-color: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: var(--shadow-btn);
+            z-index: 10;
+            position: relative;
+            -webkit-appearance: none; -moz-appearance: none; appearance: none;
+            -webkit-transition: -webkit-transform .12s ease, box-shadow .2s ease;
+            transition: transform .12s ease, box-shadow .2s ease;
+        }
+        .btn-start:hover { box-shadow: var(--shadow-btn-hover); }
+        .btn-start:active { -webkit-transform: scale(.94); -ms-transform: scale(.94); transform: scale(.94); }
+
+        .stage-hint {
+            margin: 18px 0 0;
+            font-size: 14px;
+            color: #ad1457;
+            opacity: .75;
+            letter-spacing: .5px;
         }
 
-        /* 跑马灯动画：向右 */
-        @keyframes scroll-right {
-            0% { transform: translateX(-50%); }
-            100% { transform: translateX(0); }
-        }
-
-        .row-left { animation: scroll-left 15s linear infinite; }
-        .row-right { animation: scroll-right 15s linear infinite; }
-
-        .text-content span {
-            padding: 0 20px;
-        }
-        /* --- 背景漂浮文字结束 --- */
-
-        /* 原有弹窗样式保持不变 */
-        @keyframes shake {
-            0% { transform: translate(-50%, -50%) rotate(0deg); }
-            20% { transform: translate(-52%, -48%) rotate(-1deg); }
-            40% { transform: translate(-48%, -52%) rotate(1deg); }
-            60% { transform: translate(-51%, -49%) rotate(-0.5deg); }
-            80% { transform: translate(-49%, -51%) rotate(0.5deg); }
-            100% { transform: translate(-50%, -50%) rotate(0deg); }
-        }
-
-        .btn-start { 
-            padding: 20px 40px; font-size: 24px; background-color: #ff4081; 
-            color: white; border: none; border-radius: 50px; cursor: pointer; 
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 10;
-        }
-
+        /* ---------- 遮罩 ---------- */
         #dialog-mask {
-            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.7); z-index: 999;
+            display: none;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, .7);
+            z-index: 999;
+            cursor: not-allowed;
+            -webkit-user-select: none; user-select: none;
         }
 
+        /* ---------- 弹窗 ---------- */
         .custom-dialog {
-            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            width: 85%; max-width: 450px; background: white; padding: 40px 30px;
-            border-radius: 20px; box-shadow: 0 15px 50px rgba(0,0,0,0.5); z-index: 1000; 
-            text-align: center; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: none;
+            position: fixed; top: 50%; left: 50%;
+            -webkit-transform: translate(-50%, -50%); -ms-transform: translate(-50%, -50%); transform: translate(-50%, -50%);
+            width: 85%;
+            max-width: 450px;
+            /* [样式] 最小高度，防止字号变大后内容抖动 / 溢出 */
+            min-height: 230px;
+            max-height: 84vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            background: #fff;
+            color: #222;
+            padding: 34px 28px;
+            border-radius: 20px;
+            box-shadow: var(--shadow-dialog);
+            z-index: 1000;
+            text-align: center;
+            -webkit-box-orient: vertical; -webkit-box-direction: normal;
+            -ms-flex-direction: column; flex-direction: column;
+            -webkit-box-pack: center; -ms-flex-pack: center; justify-content: center;
+            -webkit-box-align: center; -ms-flex-align: center; align-items: center;
+            /* [样式] 兜底：长文案不撑破容器 */
+            word-break: break-word;
+            overflow-wrap: anywhere;
         }
 
-        .dialog-angry { background-color: #ff1744 !important; color: white !important; animation: shake 0.3s infinite; max-width: 90%; }
-        .dialog-title { font-size: 28px; font-weight: 900; margin-bottom: 25px; line-height: 1.4; }
-        .btn-group { display: flex; justify-content: center; gap: 20px; margin-top: 15px; }
-        .btn-opt { padding: 15px 30px; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; min-width: 140px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: transform 0.1s; }
-        .btn-opt:active { transform: scale(0.9); }
-        .btn-yes { background-color: #00c853; color: white; }
-        .btn-no { background-color: #333; color: white; }
-        .btn-retry { background-color: white; color: #ff1744; font-size: 22px; width: 100%; }
+        .custom-dialog.is-open {
+            display: -webkit-box; display: -ms-flexbox; display: flex;
+            -webkit-animation: dialog-in .3s cubic-bezier(.175, .885, .32, 1.275) both;
+            animation: dialog-in .3s cubic-bezier(.175, .885, .32, 1.275) both;
+        }
+
+        @-webkit-keyframes dialog-in {
+            from { opacity: 0; -webkit-transform: translate(-50%, -50%) scale(.82); }
+            to   { opacity: 1; -webkit-transform: translate(-50%, -50%) scale(1); }
+        }
+        @keyframes dialog-in {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(.82); }
+            to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        /* [动画] 抖动分级：1 轻微 → 2 中等 → 3 狂暴 */
+        @-webkit-keyframes shake-1 {
+            0%, 100% { -webkit-transform: translate(-50%, -50%) rotate(0deg); }
+            25% { -webkit-transform: translate(-50.6%, -49.6%) rotate(-.4deg); }
+            75% { -webkit-transform: translate(-49.4%, -50.4%) rotate(.4deg); }
+        }
+        @keyframes shake-1 {
+            0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+            25% { transform: translate(-50.6%, -49.6%) rotate(-.4deg); }
+            75% { transform: translate(-49.4%, -50.4%) rotate(.4deg); }
+        }
+        @-webkit-keyframes shake-2 {
+            0%, 100% { -webkit-transform: translate(-50%, -50%) rotate(0deg); }
+            20% { -webkit-transform: translate(-51.6%, -48.6%) rotate(-.9deg); }
+            40% { -webkit-transform: translate(-48.4%, -51.4%) rotate(.9deg); }
+            60% { -webkit-transform: translate(-51%, -49.2%) rotate(-.6deg); }
+            80% { -webkit-transform: translate(-49%, -50.8%) rotate(.6deg); }
+        }
+        @keyframes shake-2 {
+            0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+            20% { transform: translate(-51.6%, -48.6%) rotate(-.9deg); }
+            40% { transform: translate(-48.4%, -51.4%) rotate(.9deg); }
+            60% { transform: translate(-51%, -49.2%) rotate(-.6deg); }
+            80% { transform: translate(-49%, -50.8%) rotate(.6deg); }
+        }
+        @-webkit-keyframes shake-3 {
+            0%, 100% { -webkit-transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+            15% { -webkit-transform: translate(-53%, -47.5%) rotate(-1.8deg) scale(1.02); }
+            35% { -webkit-transform: translate(-47%, -52.5%) rotate(1.8deg) scale(1.02); }
+            55% { -webkit-transform: translate(-52%, -48%) rotate(-1.2deg) scale(1.01); }
+            80% { -webkit-transform: translate(-48%, -52%) rotate(1.2deg) scale(1.01); }
+        }
+        @keyframes shake-3 {
+            0%, 100% { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+            15% { transform: translate(-53%, -47.5%) rotate(-1.8deg) scale(1.02); }
+            35% { transform: translate(-47%, -52.5%) rotate(1.8deg) scale(1.02); }
+            55% { transform: translate(-52%, -48%) rotate(-1.2deg) scale(1.01); }
+            80% { transform: translate(-48%, -52%) rotate(1.2deg) scale(1.01); }
+        }
+
+        /* 注意：选择器带上 .custom-dialog 提高优先级，才能盖住入场动画 */
+        .custom-dialog.shake-1 { -webkit-animation: shake-1 1.1s ease-in-out infinite; animation: shake-1 1.1s ease-in-out infinite; }
+        .custom-dialog.shake-2 { -webkit-animation: shake-2 .8s ease-in-out infinite; animation: shake-2 .8s ease-in-out infinite; }
+        .custom-dialog.shake-3 { -webkit-animation: shake-3 .32s ease-in-out infinite; animation: shake-3 .32s ease-in-out infinite; }
+
+        /* 点遮罩时的“提醒”抖动（覆盖当前抖动一次） */
+        .custom-dialog.nudge { -webkit-animation: shake-3 .3s ease-in-out 1 !important; animation: shake-3 .3s ease-in-out 1 !important; }
+
+        /* ---------- 弹窗配色 ---------- */
+        .tone-angry { background-color: #ff1744 !important; color: #fff !important; max-width: 90%; }
+        .tone-angry .dialog-sub { color: rgba(255, 255, 255, .9); }
+        .tone-egg {
+            background: -webkit-linear-gradient(135deg, #6a1b9a, #ad1457); background: linear-gradient(135deg, #6a1b9a, #ad1457);
+            color: #fff !important;
+            box-shadow: 0 0 0 4px rgba(255, 215, 0, .9), var(--shadow-dialog);
+        }
+        .tone-egg .dialog-sub { color: #ffe082; }
+        .tone-broken { background: #fff; color: #b71c1c; }
+
+        .dialog-badge {
+            display: inline-block;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            background: rgba(0, 0, 0, .10);
+            color: #555;
+            border-radius: 999px;
+            padding: 4px 14px;
+            margin-bottom: 14px;
+        }
+        /* 深色弹窗上的浅色徽标 */
+        .tone-repeat .dialog-badge, .tone-angry .dialog-badge, .tone-egg .dialog-badge {
+            background: rgba(255, 255, 255, .26);
+            color: #fff;
+        }
+
+        .dialog-title {
+            font-size: 28px;
+            font-weight: 900;
+            margin: 0 0 14px;
+            line-height: 1.4;
+            /* [样式] 字号递增由 JS 写入 --title-size，再用 clamp 做响应式收敛 */
+            font-size: clamp(19px, 6.2vw, var(--title-size, 28px));
+        }
+
+        .dialog-sub {
+            margin: 0 0 6px;
+            font-size: 14px;
+            line-height: 1.7;
+            color: #757575;
+            opacity: .95;
+        }
+
+        .btn-group {
+            display: -webkit-box; display: -ms-flexbox; display: flex;
+            -ms-flex-wrap: wrap; flex-wrap: wrap;
+            -webkit-box-pack: center; -ms-flex-pack: center; justify-content: center;
+            gap: 14px;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .btn-opt {
+            padding: 14px 26px;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            min-width: 140px;
+            box-shadow: var(--shadow-btn);
+            -webkit-appearance: none; -moz-appearance: none; appearance: none;
+            -webkit-transition: -webkit-transform .1s ease, box-shadow .2s ease, opacity .2s ease;
+            transition: transform .1s ease, box-shadow .2s ease, opacity .2s ease;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .btn-opt:hover { box-shadow: var(--shadow-btn-hover); }
+        .btn-opt:active { -webkit-transform: scale(.93); -ms-transform: scale(.93); transform: scale(.93); }
+        /* [交互] 防连点期间按钮置灰 */
+        .btn-opt:disabled { opacity: .55; cursor: default; -webkit-transform: none; -ms-transform: none; transform: none; }
+
+        .btn-yes { background-color: #00c853; color: #fff; }
+        .btn-no { background-color: #333; color: #fff; }
+        .btn-retry { background-color: #fff; color: #ff1744; font-size: 22px; -ms-flex: 1 1 100%; flex: 1 1 100%; }
+        .btn-ghost { background-color: #eee; color: #333; }
+
+        /* 起始页的分享入口：轻量文字链，不抢主按钮风头 */
+        .btn-share-link {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 6px 12px;
+            background: none;
+            border: none;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 13px;
+            color: #ad1457;
+            text-decoration: underline;
+            cursor: pointer;
+            opacity: .8;
+            -webkit-appearance: none; appearance: none;
+            -webkit-transition: opacity .2s ease;
+            transition: opacity .2s ease;
+        }
+        .btn-share-link:hover { opacity: 1; }
+
+        .link-box {
+            margin-top: 14px;
+            width: 100%;
+            font-size: 12px;
+            color: #555;
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 10px;
+            word-break: break-all;
+            -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; user-select: text;
+        }
+
+        /* ---------- 红色闪烁层 ---------- */
+        #flash-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 0, 0, .6);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 1500;
+        }
+        @-webkit-keyframes page-flash {
+            0%, 100% { opacity: 0; }
+            12% { opacity: .55; }
+            30% { opacity: 0; }
+            48% { opacity: .42; }
+            66% { opacity: 0; }
+            82% { opacity: .3; }
+        }
+        @keyframes page-flash {
+            0%, 100% { opacity: 0; }
+            12% { opacity: .55; }
+            30% { opacity: 0; }
+            48% { opacity: .42; }
+            66% { opacity: 0; }
+            82% { opacity: .3; }
+        }
+        #flash-overlay.is-flashing { -webkit-animation: page-flash .62s linear 1; animation: page-flash .62s linear 1; }
+
+        /* ---------- Toast ---------- */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 42px;
+            -webkit-transform: translate(-50%, 20px); -ms-transform: translate(-50%, 20px); transform: translate(-50%, 20px);
+            background: rgba(0, 0, 0, .82);
+            color: #fff;
+            font-size: 15px;
+            padding: 12px 20px;
+            border-radius: 999px;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 2000;
+            max-width: 86vw;
+            text-align: center;
+            -webkit-transition: opacity .25s ease, -webkit-transform .25s ease;
+            transition: opacity .25s ease, transform .25s ease;
+        }
+        .toast.show { opacity: 1; -webkit-transform: translate(-50%, 0); -ms-transform: translate(-50%, 0); transform: translate(-50%, 0); }
+
+        /* [样式] 响应式：小屏 / 矮屏缩小字号与按钮，横排按钮改为可换行 */
+        @media (max-width: 480px), (max-height: 560px) {
+            .custom-dialog { width: 90%; padding: 26px 18px; min-height: 200px; border-radius: 16px; }
+            .dialog-title { font-size: clamp(19px, 6.4vw, var(--title-size, 28px)); }
+            .dialog-sub { font-size: 13px; }
+            .btn-opt { padding: 12px 14px; font-size: 16px; min-width: 0; -webkit-box-flex: 1; -ms-flex: 1 1 40%; flex: 1 1 40%; }
+            .btn-retry { -ms-flex-preferred-size: 100%; flex-basis: 100%; font-size: 18px; }
+            .btn-group { gap: 10px; }
+            .btn-start { padding: 16px 28px; font-size: 20px; }
+            .text-row { font-size: 18px; }
+            .stage-hint { font-size: 12px; }
+        }
+
+        @media (orientation: portrait) and (min-width: 400px) {
+            /* 竖屏时两个按钮不横向硬挤，必要时换行 */
+            .btn-opt { min-width: 120px; }
+        }
     </style>
 </head>
 <body>
 
-    <div class="bg-text-container" id="bg-container">
-        </div>
+    <div class="bg-text-container" id="bg-container" aria-hidden="true"></div>
+    <div id="flash-overlay" aria-hidden="true"></div>
 
-    <button id="main-start-btn" class="btn-start" onclick="startSequence()">点击开启惊喜</button>
+    <main class="stage" id="stage">
+        <button id="main-start-btn" class="btn-start" type="button">点击开启惊喜</button>
+        <p class="stage-hint">友情提示：点了就要坚持到底，中途跑掉会被记小本本 🐧</p>
+        <button id="share-btn" class="btn-share-link" type="button">🔗 复制链接，喊朋友来玩</button>
+    </main>
 
     <div id="dialog-mask"></div>
 
-    <div id="dialog-repeat" class="custom-dialog">
-        <div class="dialog-title">你是凑企鹅</div>
-        <div class="btn-group">
-            <button class="btn-opt btn-yes" onclick="nextRepeat()">我知道了</button>
-        </div>
+    <div id="dialog" class="custom-dialog tone-repeat" role="dialog" aria-modal="true" aria-live="polite">
+        <div class="dialog-badge" id="dialog-badge" hidden></div>
+        <h2 class="dialog-title" id="dialog-title"></h2>
+        <p class="dialog-sub" id="dialog-sub" hidden></p>
+        <div class="btn-group" id="dialog-btns"></div>
     </div>
 
-    <div id="dialog-final" class="custom-dialog">
-        <div class="dialog-title">你是什么啊!?</div>
-        <div class="btn-group">
-            <button class="btn-opt btn-yes" onclick="handleFinal(true)">我是凑企鹅</button>
-            <button class="btn-opt btn-no" onclick="handleFinal(false)">我不是</button>
-        </div>
-    </div>
-
-    <div id="dialog-angry" class="custom-dialog dialog-angry">
-        <div class="dialog-title" style="font-size: 40px;">还不承认？<br>再来一遍！！</div>
-        <div class="btn-group">
-            <button class="btn-opt btn-retry" onclick="resetAll()">对不起，我错了</button>
-        </div>
-    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script>
-        // --- 逻辑：生成 18 排漂浮文字 ---
-        const bgContainer = document.getElementById('bg-container');
-        const rowsCount = 18;
-        const textToRepeat = "你是凑企鹅 &nbsp;&nbsp;&nbsp;".repeat(20);
+    (function () {
+        "use strict";
 
-        for (let i = 0; i < rowsCount; i++) {
-            const row = document.createElement('div');
-            row.className = `text-row ${i % 2 === 0 ? 'row-left' : 'row-right'}`;
-            row.innerHTML = `<div class="text-content"><span>${textToRepeat}</span><span>${textToRepeat}</span></div>`;
-            bgContainer.appendChild(row);
+        /* =========================================================
+           【5.1 文案自定义入口】
+           只改这一块，就能把“凑企鹅”换成任意恶搞词。
+           ========================================================= */
+        var CONFIG = {
+            keyword: "凑企鹅",                                     // 主角台词关键词
+            repeatTotal: 5,                                        // “你是XX”循环几轮
+            targetUrl: "https://www.bilibili.com/video/BV1ewwxesEu4/", // 通关后跳转地址
+            shareUrl: "",                                          // 分享链接（留空则自动用当前页面地址）
+            sound: true,                                           // 按钮反馈音效
+            soundVolume: 0.32,
+            showStats: true,                                       // 跳转前用 toast 展示用时/点击数
+            jumpDelay: 1200,                                       // 承认后停留多久再跳转（毫秒）
+            confirmLeave: true,                                    // 防退出（关闭/刷新时的原生确认）
+            redFlash: true,                                        // 进入愤怒弹窗时的红色闪烁
+            pauseWhenHidden: true,                                 // 切到后台时暂停跑马灯（省电、防卡顿）
+            bgRows: 18,                                            // 背景跑马灯行数
+            eggAfterStubborn: 3                                    // 嘴硬几次后触发隐藏彩蛋
+        };
+
+        /* ============ 工具函数 ============ */
+        function $(id) { return document.getElementById(id); }
+        function esc(s) {
+            return String(s).replace(/[&<>"']/g, function (c) {
+                return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+            });
         }
-        // --- 背景文字生成结束 ---
+        var KW = esc(CONFIG.keyword);
+        function clampNum(n, min, max) { return Math.min(max, Math.max(min, n)); }
+        function rand(min, max) { return Math.random() * (max - min) + min; }
 
-        const targetUrl = "https://www.bilibili.com/video/BV1ewwxesEu4/";
-        let repeatCount = 0;
+        /* ============ DOM ============ */
+        var bgContainer = $("bg-container");
+        var stage       = $("stage");
+        var startBtn    = $("main-start-btn");
+        var mask        = $("dialog-mask");
+        var dialog      = $("dialog");
+        var dlgBadge    = $("dialog-badge");
+        var dlgTitle    = $("dialog-title");
+        var dlgSub      = $("dialog-sub");
+        var dlgBtns     = $("dialog-btns");
+        var flashEl     = $("flash-overlay");
+        var toastEl     = $("toast");
 
-        const mask = document.getElementById('dialog-mask');
-        const dialogRepeat = document.getElementById('dialog-repeat');
-        const dialogFinal = document.getElementById('dialog-final');
-        const dialogAngry = document.getElementById('dialog-angry');
+        /* ============ 状态 ============ */
+        var started    = false;   // 是否已开始流程
+        var completed  = false;   // 是否已通关
+        var round      = 1;       // 当前循环轮次
+        var rejectStage = 0;      // 嘴硬阶段（0-3）
+        var angryVisits = 0;      // 被丢进愤怒弹窗的次数
+        var intensity   = 0;      // 压迫感指数：决定抖动、速度、字号
+        var clickCount  = 0;      // 总点击次数（用于跳转前的用时提示）
+        var eggShown    = false;  // 彩蛋只在整局里出现一次
+        var startTime   = 0;      // 开始计时
+        var locked      = false;  // [交互] 防连点锁
+        var jumping     = false;  // 承认后正在跳转，屏蔽一切交互
+        var view        = {};     // 当前视图配置（供 resize 复用）
+        var rows        = [];     // 背景行引用
+        var toastTimer  = null;
+        var reduceMotion = false;
+        try {
+            reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        } catch (e) { reduceMotion = false; }
 
-        function applyRandomColor(element) {
-            const r = Math.floor(Math.random() * 200);
-            const g = Math.floor(Math.random() * 200);
-            const b = Math.floor(Math.random() * 200);
-            element.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
-            element.style.color = 'white';
-            const currentSize = 26 + repeatCount * 4;
-            element.querySelector('.dialog-title').style.fontSize = currentSize + 'px';
-        }
+        /* =========================================================
+           【1.4 按钮音效】用 WebAudio 生成，不依赖任何外部资源
+           ========================================================= */
+        var Sound = (function () {
+            var ctx = null;
 
-        function startSequence() {
-            document.getElementById('main-start-btn').style.display = 'none';
-            repeatCount = 0;
-            applyRandomColor(dialogRepeat);
-            mask.style.display = 'block';
-            dialogRepeat.style.display = 'block';
-            dialogAngry.style.display = 'none';
-        }
+            function ensure() {
+                if (!CONFIG.sound) { return null; }
+                try {
+                    var AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) { return null; }
+                    if (!ctx) { ctx = new AC(); }
+                    if (ctx.state === "suspended" && ctx.resume) { ctx.resume(); }
+                    return ctx;
+                } catch (e) { return null; }
+            }
 
-        function nextRepeat() {
-            repeatCount++;
-            if (repeatCount < 5) {
-                applyRandomColor(dialogRepeat);
-            } else {
-                dialogRepeat.style.display = 'none';
-                dialogFinal.style.display = 'block';
-                dialogFinal.style.backgroundColor = 'white';
-                dialogFinal.style.color = 'black';
-                dialogFinal.querySelector('.dialog-title').style.fontSize = '28px';
+            function tone(freq, dur, type, delay, vol) {
+                var c = ensure();
+                if (!c) { return; }
+                try {
+                    var t0 = c.currentTime + (delay || 0);
+                    var osc = c.createOscillator();
+                    var gain = c.createGain();
+                    osc.type = type || "sine";
+                    osc.frequency.setValueAtTime(freq, t0);
+                    var v = (vol == null ? CONFIG.soundVolume : vol);
+                    gain.gain.setValueAtTime(0.0001, t0);
+                    gain.gain.linearRampToValueAtTime(v, t0 + 0.012);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+                    osc.connect(gain);
+                    gain.connect(c.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + dur + 0.03);
+                } catch (e) { /* 音效失败不影响流程 */ }
+            }
+
+            return {
+                click:  function () { tone(680, 0.07, "square", 0, 0.16); },
+                angry:  function () { tone(150, 0.22, "sawtooth", 0, 0.26); tone(112, 0.3, "sawtooth", 0.09, 0.24); },
+                egg:    function () { tone(660, 0.1, "sine"); tone(880, 0.1, "sine", 0.1); tone(1180, 0.22, "sine", 0.2); },
+                win:    function () { tone(523, 0.12, "sine"); tone(659, 0.12, "sine", 0.12); tone(784, 0.12, "sine", 0.24); tone(1046, 0.3, "sine", 0.36); }
+            };
+        })();
+
+        /* =========================================================
+           【2.1 背景跑马灯】生成一次，之后只调速度
+           ========================================================= */
+        (function buildBackground() {
+            var unit = "你是" + CONFIG.keyword + "\u00a0\u00a0\u00a0";
+            var repeated = new Array(20).join(unit) + unit;
+            var frag = document.createDocumentFragment();
+            for (var i = 0; i < CONFIG.bgRows; i++) {
+                var row = document.createElement("div");
+                row.className = "text-row " + (i % 2 === 0 ? "row-left" : "row-right");
+                var content = document.createElement("div");
+                content.className = "text-content";
+                for (var j = 0; j < 2; j++) {
+                    var span = document.createElement("span");
+                    span.textContent = repeated;
+                    content.appendChild(span);
+                }
+                row.appendChild(content);
+                frag.appendChild(row);
+                rows.push(row);
+            }
+            bgContainer.appendChild(frag);
+        })();
+
+        /* 【2.1】轮次越多，背景越快：递进压迫感 */
+        function updateMarqueeSpeed() {
+            var mult = clampNum(1 + intensity * 0.12 + angryVisits * 0.45, 1, 3.2);
+            for (var i = 0; i < rows.length; i++) {
+                var row = rows[i];
+                var anims = (typeof row.getAnimations === "function") ? row.getAnimations() : [];
+                if (anims && anims.length) {
+                    for (var k = 0; k < anims.length; k++) {
+                        try { anims[k].updatePlaybackRate(mult); }
+                        catch (e) { try { anims[k].playbackRate = mult; } catch (e2) { /* ignore */ } }
+                    }
+                } else {
+                    row.style.animationDuration = (15 / mult).toFixed(2) + "s";
+                    row.style.webkitAnimationDuration = (15 / mult).toFixed(2) + "s";
+                }
             }
         }
 
-        function handleFinal(isPenguin) {
-            if (isPenguin) {
-                window.location.href = targetUrl;
+        /* 【6.2 内存/CPU 优化】页面不可见时暂停跑马灯，避免长时间后台空转 */
+        document.addEventListener("visibilitychange", function () {
+            if (!CONFIG.pauseWhenHidden) { return; }
+            bgContainer.classList.toggle("bg-paused", !!document.hidden);
+        });
+
+        /* ============ 通用 UI ============ */
+        function toast(msg, duration) {
+            toastEl.textContent = msg;
+            toastEl.classList.add("show");
+            if (toastTimer) { clearTimeout(toastTimer); }
+            toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, duration || 2200);
+        }
+
+        /* 【2.3 页面闪烁】进入愤怒弹窗时闪一下红光 */
+        function flashPage() {
+            if (!CONFIG.redFlash || reduceMotion) { return; }
+            flashEl.classList.remove("is-flashing");
+            void flashEl.offsetWidth; // 重排以重播动画
+            flashEl.classList.add("is-flashing");
+            setTimeout(function () { flashEl.classList.remove("is-flashing"); }, 700);
+        }
+
+        /* 【2.2 抖动分级】压迫感越高，抖得越狠 */
+        function shakeClass(forceLevel) {
+            var level = forceLevel || clampNum(1 + Math.floor(intensity / 2) + angryVisits, 1, 3);
+            return "shake-" + level;
+        }
+
+        /* 【2.5 随机变色】控制亮度上限，保证白字始终清晰可读 */
+        function applyRandomColor() {
+            var h = Math.floor(rand(0, 360));
+            var s = Math.round(rand(58, 88));
+            var l1 = Math.round(rand(26, 40));  // 深色底
+            var l2 = Math.round(rand(18, 30));
+            var css = "linear-gradient(135deg, hsl(" + h + "," + s + "%," + l1 + "%), hsl(" +
+                      ((h + 40) % 360) + "," + s + "%," + l2 + "%))";
+            dialog.style.backgroundImage = css;
+            dialog.style.backgroundColor = "hsl(" + h + "," + s + "%," + l1 + "%)";
+            dialog.style.color = "#fff";
+        }
+
+        function resetDialogSkin() {
+            dialog.style.backgroundImage = "";
+            dialog.style.backgroundColor = "";
+            dialog.style.color = "";
+        }
+
+        /* 【3.1 计数提示】轮次 / 嘴硬次数会写在徽标里 */
+
+        /* =========================================================
+           统一渲染：所有界面都走这里，便于统一防连点与抖动分级
+           view = { tone, badge, title, sub, buttons:[{label,cls,onClick}] }
+           ========================================================= */
+        function render(v) {
+            view = v || {};
+            dlgBtns.innerHTML = "";
+            dialog.style.removeProperty("--title-size");
+
+            dlgBadge.hidden = !v.badge;
+            dlgBadge.textContent = v.badge || "";
+
+            dlgTitle.innerHTML = v.title || "";
+            dlgSub.hidden = !v.sub;
+            dlgSub.innerHTML = v.sub || "";
+
+            (v.buttons || []).forEach(function (b) {
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "btn-opt " + (b.cls || "btn-yes");
+                btn.textContent = b.label;
+                /* 重绘发生在防连点锁定期间时，新按钮也保持置灰，视觉反馈连贯 */
+                if (locked) { btn.disabled = true; }
+                btn.addEventListener("click", function () { withLock(b.onClick); });
+                dlgBtns.appendChild(btn);
+            });
+
+            /* 弹窗外观 */
+            dialog.className = "custom-dialog tone-" + (v.tone || "repeat");
+            if (v.tone === "repeat") { applyRandomColor(); } else { resetDialogSkin(); }
+            if (!reduceMotion) { dialog.classList.add(shakeClass(v.shake)); }
+
+            /* 重播入场动画 */
+            void dialog.offsetWidth;
+            dialog.classList.add("is-open");
+            dialog.scrollTop = 0;
+        }
+
+        /* 【1.2 防连点】统一加锁：260ms 内忽略重复点击，并临时禁用按钮
+           【1.4 音效】所有按钮的统一点击反馈也放在这里 */
+        function withLock(fn) {
+            if (locked || jumping) { return; }
+            locked = true;
+            clickCount++;
+            Sound.click();
+            var btns = dlgBtns.querySelectorAll("button");
+            for (var i = 0; i < btns.length; i++) { btns[i].disabled = true; }
+            try { fn(); }
+            catch (err) {
+                /* 出错也要保证锁被释放，同时把错误抛给控制台方便排查 */
+                if (window.console && console.error) { console.error("[凑企鹅] 按钮处理出错：", err); }
+            }
+            setTimeout(function () {
+                locked = false;
+                var list = dlgBtns.querySelectorAll("button");
+                for (var j = 0; j < list.length; j++) { list[j].disabled = false; }
+            }, 260);
+        }
+
+        /* 【1.1】点遮罩不关闭，只做“强引导”提醒 */
+        mask.addEventListener("click", function (e) {
+            e.stopPropagation();
+            if (locked || jumping) { return; }
+            Sound.click();
+            toast("点外面是关不掉的，乖乖点按钮 😜");
+            if (reduceMotion) { return; }
+            dialog.classList.add("nudge");
+            setTimeout(function () { dialog.classList.remove("nudge"); }, 320);
+        });
+
+        /* =========================================================
+           流程：循环 → 质问 → 嘴硬阶梯 → 彩蛋 → 愤怒 → 重新循环 → 通关
+           ========================================================= */
+
+        /* 1) 开幕：你是XX */
+        function showRepeat() {
+            var badge = "第 " + round + "/" + CONFIG.repeatTotal + " 轮";
+            var taunts = [
+                "（这件事我第五次跟你强调了）",
+                "（看着我的眼睛再读一遍）",
+                "（怎么还记不住呢）",
+                "（我有点着急了）",
+                "（最后一遍，真的）"
+            ];
+            render({
+                tone: "repeat",
+                shake: clampNum(1 + Math.floor(intensity / 3), 1, 3),
+                badge: badge,
+                title: "你是" + KW,
+                sub: taunts[Math.min(round - 1, taunts.length - 1)],
+                buttons: [{ label: "我知道了", cls: "btn-yes", onClick: onKnowIt }]
+            });
+            /* 字号随轮次增长，但设上限，避免撑破弹窗 */
+            dialog.style.setProperty("--title-size", clampNum(26 + round * 3 + angryVisits * 4, 24, 46) + "px");
+        }
+
+        /* 2) “我知道了” → 下一轮 / 进入质问 */
+        function onKnowIt() {
+            intensity++;
+            updateMarqueeSpeed();
+
+            if (round < CONFIG.repeatTotal) {
+                round++;
+                showRepeat();
             } else {
-                dialogFinal.style.display = 'none';
-                dialogAngry.style.display = 'block';
+                showFinal();
             }
         }
 
+        /* 3) 质问：你是什么啊!? */
+        function showFinal() {
+            var badge = "共 " + CONFIG.repeatTotal + " 轮完成";
+            render({
+                tone: "final",
+                badge: badge,
+                title: "你是什么啊!?",
+                sub: "别装了，直说吧。",
+                buttons: [
+                    { label: "我是" + CONFIG.keyword, cls: "btn-yes", onClick: finish },
+                    { label: "我不是", cls: "btn-no", onClick: onDeny }
+                ]
+            });
+            dialog.style.setProperty("--title-size", "30px");
+        }
+
+        /* 【3.2 分支拓展】多次拒绝不再直接跳到愤怒，而是逐级加压 */
+        function onDeny() {
+            intensity++;
+            rejectStage++;
+            updateMarqueeSpeed();
+
+            if (rejectStage === 1) {
+                showDeny2();
+            } else if (rejectStage === 2) {
+                showDeny3();
+            } else if (!eggShown && rejectStage >= CONFIG.eggAfterStubborn) {
+                showEgg();
+            } else {
+                showAngry();
+            }
+        }
+
+        function showDeny2() {
+            render({
+                tone: "final",
+                badge: "嘴硬 1 次",
+                title: "嗯？你再说一遍？",
+                sub: "我给你一次重新组织语言的机会。",
+                buttons: [
+                    { label: "好吧，我是" + CONFIG.keyword, cls: "btn-yes", onClick: finish },
+                    { label: "我真的不是", cls: "btn-no", onClick: onDeny }
+                ]
+            });
+            dialog.style.setProperty("--title-size", "32px");
+        }
+
+        function showDeny3() {
+            render({
+                tone: "final",
+                badge: "嘴硬 2 次",
+                title: "你还挺有骨气…",
+                sub: "那这样呢？再问最后一次。",
+                buttons: [
+                    { label: "我承认，我是" + CONFIG.keyword, cls: "btn-yes", onClick: finish },
+                    { label: "我偏不是", cls: "btn-no", onClick: onDeny }
+                ]
+            });
+            dialog.style.setProperty("--title-size", "34px");
+        }
+
+        /* 【3.4 隐藏彩蛋】嘴硬到指定次数才出现，替换原有文案 */
+        function showEgg() {
+            eggShown = true;
+            Sound.egg();
+            render({
+                tone: "egg",
+                badge: "隐藏彩蛋 · 解锁",
+                title: "🐧 恭喜获得称号：<br>【铁嘴" + KW + "】",
+                sub: "能把嘴硬坚持到这个份上的人不多，<br>这个彩蛋就送你了。",
+                buttons: [
+                    { label: "收下彩蛋，我承认", cls: "btn-yes", onClick: finish },
+                    { label: "彩蛋也不要", cls: "btn-no", onClick: showAngry }
+                ]
+            });
+            dialog.style.setProperty("--title-size", "30px");
+        }
+
+        /* 4) 愤怒弹窗：红屏 + 抖动 + 重新循环 */
+        function showAngry() {
+            angryVisits++;
+            intensity += 2;
+            updateMarqueeSpeed();
+            Sound.angry();
+            flashPage();
+
+            render({
+                tone: "angry",
+                shake: 3,
+                badge: angryVisits >= 2 ? ("第 " + angryVisits + " 次被激怒") : "已被激怒",
+                title: "还不承认？<br>再来一遍！！",
+                sub: "别以为点错了就能跑，从头开始 😤",
+                buttons: [{ label: "对不起，我错了", cls: "btn-retry", onClick: resetAll }]
+            });
+            dialog.style.setProperty("--title-size", "38px");
+        }
+
+        /* 5) 重新开始循环（保留累积的压迫感） */
         function resetAll() {
-            dialogAngry.style.display = 'none';
+            round = 1;
+            rejectStage = 0;
+            showRepeat();
+        }
+
+        /* =========================================================
+           【6.3 链接容错】跳转前先判断链接是否可用
+           ========================================================= */
+        function isValidUrl(u) {
+            if (!u || typeof u !== "string") { return false; }
+            if (!/^https?:\/\//i.test(u)) { return false; }
+            try { return !!new URL(u); } catch (e) { return false; }
+        }
+
+        function verifyUrl(url, done) {
+            if (!isValidUrl(url)) { done(false); return; }
+            /* 本地 file:// 打开时无法跨域探测，直接放行，避免误报 */
+            if (location.protocol === "file:" || typeof fetch !== "function") { done(true); return; }
+            var controller = null;
+            var timer = null;
+            try {
+                controller = new AbortController();
+                timer = setTimeout(function () { try { controller.abort(); } catch (e) {} }, 4000);
+            } catch (e) { /* 老浏览器无 AbortController */ }
+            fetch(url, { method: "GET", mode: "no-cors", cache: "no-store", signal: controller ? controller.signal : undefined })
+                .then(function () { if (timer) { clearTimeout(timer); } done(true); })
+                .catch(function () { if (timer) { clearTimeout(timer); } done(false); });
+        }
+
+        /* 【5.3 计时器】跳转前展示的通关数据 */
+        function formatDuration(ms) {
+            var total = Math.max(0, Math.round(ms / 100) / 10);
+            if (total < 60) { return total.toFixed(1) + " 秒"; }
+            var m = Math.floor(total / 60);
+            var s = Math.round(total - m * 60);
+            return m + " 分 " + s + " 秒";
+        }
+
+        function funnyRank(ms) {
+            var sec = ms / 1000;
+            if (sec < 8) { return "手速型选手 · 认输比谁都快"; }
+            if (sec < 20) { return "普通路人 · 抵抗了两下"; }
+            if (sec < 45) { return "顽固分子 · 嘴硬有水平"; }
+            return "传说中的铁嘴 · 建议直接出道";
+        }
+
+        /* 6) 承认了 → 直接跳转视频（不再插入任何结算弹窗）
+              用时/点击数只在跳转前用一条 toast 闪现，不占用按钮、不阻塞流程 */
+        function finish() {
+            if (jumping) { return; }
+            jumping = true;
+
+            var elapsed = Date.now() - startTime;
+            completed = true;
+            Sound.win();
+            updateMarqueeSpeed();
+            /* 关键：必须在跳转前摘掉防退出监听，否则浏览器会拦下这次跳转 */
+            removeUnloadGuard();
+
+            if (CONFIG.showStats) {
+                toast("🎉 承认成功！用时 " + formatDuration(elapsed) +
+                      " · 点击 " + clickCount + " 次 · " + funnyRank(elapsed), 2600);
+            }
+            setTimeout(openTarget, CONFIG.jumpDelay);
+        }
+
+        /* 【5.2 分享】一键复制页面链接 */
+        function copyShareLink() {
+            var link = CONFIG.shareUrl || "";
+            if (!link) {
+                link = (location.href && location.href.indexOf("http") === 0) ? location.href : CONFIG.targetUrl;
+            }
+            function fallbackCopy(text) {
+                var ta = document.createElement("textarea");
+                ta.value = text;
+                ta.setAttribute("readonly", "");
+                ta.style.position = "fixed";
+                ta.style.top = "-1000px";
+                document.body.appendChild(ta);
+                ta.select();
+                var ok = false;
+                try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+                document.body.removeChild(ta);
+                return ok;
+            }
+            function ok() { toast("链接已复制，快去骗下一个朋友 😈"); }
+            function fail() { window.prompt("复制下面这段链接分享给好友：", link); }
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link).then(ok).catch(function () {
+                    fallbackCopy(link) ? ok() : fail();
+                });
+            } else {
+                fallbackCopy(link) ? ok() : fail();
+            }
+        }
+
+        /* 跳转（带容错） */
+        function openTarget() {
+            verifyUrl(CONFIG.targetUrl, function (valid) {
+                if (valid) {
+                    location.href = CONFIG.targetUrl;
+                } else {
+                    showBrokenLink();
+                }
+            });
+        }
+
+        function showBrokenLink() {
+            jumping = false;   // 链接失效时放开交互，让用户能走备用出口
+            render({
+                tone: "broken",
+                badge: "链接异常",
+                title: "😵 惊喜链接好像走丢了",
+                sub: "可能是地址失效或网络不通，别慌，<br>下面还有备用方案。",
+                buttons: [
+                    { label: "仍然尝试打开", cls: "btn-yes", onClick: function () { location.href = CONFIG.targetUrl; } },
+                    { label: "再玩一次", cls: "btn-ghost", onClick: function () { hardRestart(); } }
+                ]
+            });
+            var box = document.createElement("div");
+            box.className = "link-box";
+            box.textContent = CONFIG.targetUrl || "（未配置目标地址）";
+            dialog.appendChild(box);
+        }
+
+        /* =========================================================
+           【3.3 防页面退出】原生确认提示（可开关）
+           ========================================================= */
+        function unloadGuard(e) {
+            var msg = "你还没承认自己是" + CONFIG.keyword + "呢，确定要走吗？";
+            e.preventDefault();
+            e.returnValue = msg;
+            return msg;
+        }
+        function installUnloadGuard() {
+            if (!CONFIG.confirmLeave || completed) { return; }
+            window.addEventListener("beforeunload", unloadGuard);
+        }
+        function removeUnloadGuard() {
+            window.removeEventListener("beforeunload", unloadGuard);
+        }
+
+        /* ============ 启动 / 重启 ============ */
+        function startSequence() {
+            if (!started) {
+                started = true;
+                startTime = Date.now();
+                installUnloadGuard();
+            }
+            stage.style.display = "none";
+            round = 1;
+            rejectStage = 0;
+            mask.style.display = "block";
+            dialog.style.display = "";   // 交由 .is-open 控制
+            updateMarqueeSpeed();
+            Sound.click();
+            showRepeat();
+        }
+
+        function hardRestart() {
+            completed = false;
+            jumping = false;
+            angryVisits = 0;
+            intensity = 0;
+            clickCount = 0;
+            startTime = Date.now();
+            installUnloadGuard();
+            updateMarqueeSpeed();
             startSequence();
         }
+
+        startBtn.addEventListener("click", function () {
+            startBtn.disabled = true;
+            startSequence();
+        });
+
+        /* 【5.2 分享】起始页即可一键复制链接（分享入口移到这里，跳转流程不再插入弹窗） */
+        var shareBtn = document.getElementById("share-btn");
+        if (shareBtn) {
+            shareBtn.addEventListener("click", function () {
+                Sound.click();
+                copyShareLink();
+            });
+        }
+
+        /* 【4.2 响应式】窗口尺寸变化时按需重算字号（不重播动画） */
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+            if (resizeTimer) { clearTimeout(resizeTimer); }
+            resizeTimer = setTimeout(function () {
+                if (view && view.tone === "repeat") { showRepeat(); }
+                else if (view && view.tone === "final") { dialog.style.setProperty("--title-size", window.innerWidth < 480 ? "26px" : "30px"); }
+            }, 220);
+        });
+
+        /* 初始速度设置一次，确保 Web Animations API 可用时也走统一路径 */
+        updateMarqueeSpeed();
+    })();
     </script>
 </body>
 </html>
